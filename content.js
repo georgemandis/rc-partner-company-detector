@@ -85,8 +85,8 @@
         border: 1px solid #333;
         border-radius: 12px;
         padding: 16px;
-        width: 320px;
-        max-height: 400px;
+        width: 360px;
+        max-height: 500px;
         overflow-y: auto;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         color: #e0e0e0;
@@ -160,9 +160,96 @@
         font-weight: 500;
       }
 
+      .section-label {
+        font-size: 11px;
+        font-weight: 600;
+        color: #666;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin-bottom: 6px;
+      }
+
+      .alumni {
+        margin-bottom: 12px;
+      }
+
+      .alumni-list {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+
+      .alumni-item {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        background: #2a2a2a;
+        border-radius: 14px;
+        padding: 3px 10px 3px 3px;
+        font-size: 11px;
+        color: #ccc;
+      }
+
+      .alumni-avatar {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #333;
+      }
+
+      .notes {
+        margin-bottom: 12px;
+      }
+
+      .note {
+        background: #222;
+        border-radius: 8px;
+        padding: 10px;
+        margin-bottom: 6px;
+      }
+
+      .note-text {
+        color: #bbb;
+        font-size: 12px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+        max-height: 80px;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .note-text.note-expanded {
+        max-height: none;
+      }
+
+      .note-toggle {
+        background: none;
+        border: none;
+        color: #78c06e;
+        cursor: pointer;
+        font-size: 11px;
+        padding: 4px 0 0;
+      }
+
+      .note-toggle:hover {
+        text-decoration: underline;
+      }
+
+      .note-meta {
+        font-size: 11px;
+        color: #666;
+        margin-top: 6px;
+      }
+
+      .links {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
       .rc-link {
         display: inline-block;
-        margin-top: 4px;
         color: #78c06e;
         text-decoration: none;
         font-size: 12px;
@@ -253,13 +340,115 @@
       expanded.appendChild(tagsContainer);
     }
 
+    // Alumni section
+    if (company.alumni && company.alumni.length > 0) {
+      const alumniSection = document.createElement("div");
+      alumniSection.className = "alumni";
+
+      const alumniLabel = document.createElement("div");
+      alumniLabel.className = "section-label";
+      alumniLabel.textContent = `Recursers here (${company.alumni.length})`;
+      alumniSection.appendChild(alumniLabel);
+
+      const alumniList = document.createElement("div");
+      alumniList.className = "alumni-list";
+
+      for (const alum of company.alumni) {
+        const item = document.createElement("div");
+        item.className = "alumni-item";
+
+        if (alum.image_path) {
+          const avatar = document.createElement("img");
+          avatar.className = "alumni-avatar";
+          avatar.src = alum.image_path;
+          avatar.alt = alum.name;
+          item.appendChild(avatar);
+        }
+
+        const name = document.createElement("span");
+        name.textContent = alum.name;
+        item.appendChild(name);
+
+        alumniList.appendChild(item);
+      }
+
+      alumniSection.appendChild(alumniList);
+      expanded.appendChild(alumniSection);
+    }
+
+    // Interview notes section
+    if (company.interview_notes && company.interview_notes.length > 0) {
+      const notesSection = document.createElement("div");
+      notesSection.className = "notes";
+
+      const notesLabel = document.createElement("div");
+      notesLabel.className = "section-label";
+      notesLabel.textContent = `Interview notes (${company.interview_notes.length})`;
+      notesSection.appendChild(notesLabel);
+
+      for (const note of company.interview_notes.slice(0, 3)) {
+        const noteEl = document.createElement("div");
+        noteEl.className = "note";
+
+        const noteText = document.createElement("div");
+        noteText.className = "note-text";
+        noteText.textContent = note.text;
+        noteEl.appendChild(noteText);
+
+        // Show more/less toggle for long notes
+        const toggle = document.createElement("button");
+        toggle.className = "note-toggle";
+        toggle.textContent = "Show more";
+        toggle.style.display = "none";
+        noteEl.appendChild(toggle);
+
+        // Check if note is truncated after render
+        requestAnimationFrame(() => {
+          if (noteText.scrollHeight > noteText.clientHeight) {
+            toggle.style.display = "block";
+          }
+        });
+
+        toggle.addEventListener("click", () => {
+          const isOpen = noteText.classList.toggle("note-expanded");
+          toggle.textContent = isOpen ? "Show less" : "Show more";
+        });
+
+        const meta = document.createElement("div");
+        meta.className = "note-meta";
+        const date = new Date(note.created_at).toLocaleDateString();
+        meta.textContent = note.author_name ? `${note.author_name} \u2014 ${date}` : date;
+        noteEl.appendChild(meta);
+
+        notesSection.appendChild(noteEl);
+      }
+
+      expanded.appendChild(notesSection);
+    }
+
+    // Links section
+    const linksSection = document.createElement("div");
+    linksSection.className = "links";
+
     const rcLink = document.createElement("a");
     rcLink.className = "rc-link";
     rcLink.href = `https://www.recurse.com/companies/${company.slug}`;
     rcLink.target = "_blank";
     rcLink.rel = "noopener";
     rcLink.textContent = "View on Recurse Center \u2192";
-    expanded.appendChild(rcLink);
+    linksSection.appendChild(rcLink);
+
+    if (company.jobs_url) {
+      const jobsLink = document.createElement("a");
+      jobsLink.className = "rc-link";
+      jobsLink.href = company.jobs_url;
+      jobsLink.target = "_blank";
+      jobsLink.rel = "noopener";
+      jobsLink.textContent = "View job listings \u2192";
+      linksSection.appendChild(jobsLink);
+    }
+
+    expanded.appendChild(linksSection);
 
     // Event handlers
     let isExpanded = false;

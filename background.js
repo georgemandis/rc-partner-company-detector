@@ -114,10 +114,20 @@ async function fetchCompanies() {
         logo_url: company.logo_url,
         pitch: company.pitch,
         url: company.url,
+        jobs_url: company.jobs_url || null,
         categories: (company.categories || []).map((cat) =>
           typeof cat === "string" ? cat : cat.name
         ),
         currently_hiring: company.currently_hiring || false,
+        alumni: (company.alumni || []).map((a) => ({
+          name: a.name,
+          image_path: a.image_path,
+        })),
+        interview_notes: (company.interview_notes || []).map((n) => ({
+          text: n.text,
+          created_at: n.created_at,
+          author_name: n.author ? n.author.name : null,
+        })),
       };
     }
 
