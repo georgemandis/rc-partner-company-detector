@@ -25,9 +25,20 @@
         font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       }
 
+      @keyframes pill-enter {
+        0% {
+          opacity: 0;
+          transform: translateY(12px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
       .pill {
         background: #1a1a1a;
-        border: 1px solid #333;
+        border: 1px solid #78c06e;
         border-radius: 24px;
         padding: 8px 14px;
         display: flex;
@@ -35,16 +46,16 @@
         gap: 8px;
         cursor: pointer;
         transition: all 0.2s ease;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        box-shadow: 0 2px 10px rgba(120, 192, 110, 0.1);
         max-width: 280px;
         color: #e0e0e0;
         font-size: 13px;
         line-height: 1.4;
+        animation: pill-enter 0.4s ease-out;
       }
 
       .pill:hover {
-        border-color: #78c06e;
-        box-shadow: 0 4px 16px rgba(120, 192, 110, 0.15);
+        box-shadow: 0 4px 16px rgba(120, 192, 110, 0.2);
       }
 
       .pill-icon {
