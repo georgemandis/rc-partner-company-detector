@@ -1,0 +1,261 @@
+const COMPANIES_URL = "https://www.recurse.com/companies";
+const ALARM_NAME = "refresh-companies";
+const STORAGE_KEYS = {
+  domainMap: "rc_domain_map",
+  companyCount: "rc_company_count",
+  lastRefresh: "rc_last_refresh",
+  lastError: "rc_last_error",
+  lastErrorType: "rc_last_error_type", // "auth", "parse", "network"
+};
+
+// In-memory cache (lost on service worker termination, re-populated from storage)
+let domainMapCache = null;
+
+// Decode HTML entities (&quot; &amp; &lt; &gt; &#39;)
+function decodeHtmlEntities(str) {
+  return str
+    .replace(/&quot;/g, '"')
+    .replace(/&amp;/g, "&")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&#39;/g, "'")
+    .replace(/&#x27;/g, "'")
+    .replace(/&#x2F;/g, "/");
+}
+
+// Extract hostname from URL, strip www.
+function normalizeHostname(url) {
+  try {
+    const hostname = new URL(url).hostname.toLowerCase();
+    return hostname.startsWith("www.") ? hostname.slice(4) : hostname;
+  } catch {
+    return null;
+  }
+}
+
+// Store an error with type classification
+async function storeError(message, type) {
+  await chrome.storage.local.set({
+    [STORAGE_KEYS.lastError]: message,
+    [STORAGE_KEYS.lastErrorType]: type,
+  });
+  console.error("RC Partner Extension:", message);
+}
+
+// Fetch and parse company data from recurse.com/companies
+async function fetchCompanies() {
+  try {
+    const response = await fetch(COMPANIES_URL, {
+      credentials: "include",
+      redirect: "follow",
+    });
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}`);
+    }
+
+    // Detect login redirect: fetch follows 302 automatically,
+    // so check if we ended up on a login page
+    if (response.url && response.url.includes("/login")) {
+      await storeError("Not logged in to recurse.com", "auth");
+      return false;
+    }
+
+    const html = await response.text();
+    const match = html.match(/data-react-props="([^"]*)"/);
+
+    if (!match) {
+      await storeError(
+        "Data format may have changed — please update the extension",
+        "parse"
+      );
+      return false;
+    }
+
+    const json = decodeHtmlEntities(match[1]);
+    const data = JSON.parse(json);
+    const companies = data.companies;
+
+    if (!Array.isArray(companies)) {
+      await storeError(
+        "Data format may have changed — companies array not found",
+        "parse"
+      );
+      return false;
+    }
+
+    // Build domain-to-company map
+    const domainMap = {};
+    for (const company of companies) {
+      if (!company.url) continue;
+      const hostname = normalizeHostname(company.url);
+      if (!hostname) continue;
+
+      domainMap[hostname] = {
+        name: company.name,
+        slug: company.slug,
+        logo_url: company.logo_url,
+        pitch: company.pitch,
+        url: company.url,
+        categories: (company.categories || []).map((cat) =>
+          typeof cat === "string" ? cat : cat.name
+        ),
+        currently_hiring: company.currently_hiring || false,
+      };
+    }
+
+    domainMapCache = domainMap;
+
+    await chrome.storage.local.set({
+      [STORAGE_KEYS.domainMap]: domainMap,
+      [STORAGE_KEYS.companyCount]: companies.length,
+      [STORAGE_KEYS.lastRefresh]: Date.now(),
+      [STORAGE_KEYS.lastError]: null,
+      [STORAGE_KEYS.lastErrorType]: null,
+    });
+
+    console.log(`RC Partner Extension: cached ${Object.keys(domainMap).length} company domains from ${companies.length} companies`);
+    return true;
+  } catch (err) {
+    await storeError(`Fetch failed: ${err.message}`, "network");
+    return false;
+  }
+}
+
+// Get domain map from cache or storage
+async function getDomainMap() {
+  if (domainMapCache) return domainMapCache;
+
+  const result = await chrome.storage.local.get(STORAGE_KEYS.domainMap);
+  domainMapCache = result[STORAGE_KEYS.domainMap] || null;
+  return domainMapCache;
+}
+
+// Look up a URL in the domain map (exact match, then suffix match)
+async function lookupCompany(url) {
+  const domainMap = await getDomainMap();
+  if (!domainMap) return null;
+
+  const hostname = normalizeHostname(url);
+  if (!hostname) return null;
+
+  // Exact match
+  if (domainMap[hostname]) return domainMap[hostname];
+
+  // Suffix match for subdomains (e.g., docs.astral.sh -> astral.sh)
+  for (const domain of Object.keys(domainMap)) {
+    if (hostname.endsWith("." + domain)) {
+      return domainMap[domain];
+    }
+  }
+
+  return null;
+}
+
+// Install/update handler
+chrome.runtime.onInstalled.addListener(() => {
+  fetchCompanies();
+  chrome.alarms.create(ALARM_NAME, { periodInMinutes: 24 * 60 });
+});
+
+// Browser startup handler — ensure alarm exists (defensive)
+chrome.runtime.onStartup.addListener(async () => {
+  const alarm = await chrome.alarms.get(ALARM_NAME);
+  if (!alarm) {
+    chrome.alarms.create(ALARM_NAME, { periodInMinutes: 24 * 60 });
+  }
+});
+
+// Alarm handler for daily refresh
+chrome.alarms.onAlarm.addListener((alarm) => {
+  if (alarm.name === ALARM_NAME) {
+    fetchCompanies();
+  }
+});
+
+// URLs we should skip entirely
+function isSkippableUrl(url) {
+  return !url || /^(chrome|chrome-extension|about|file|data|view-source):/.test(url);
+}
+
+// Check a tab and update badge + inject content script
+async function checkTab(tabId, url) {
+  if (isSkippableUrl(url)) {
+    chrome.action.setBadgeText({ tabId, text: "" });
+    return;
+  }
+
+  // If domain map is empty, try to fetch it
+  const domainMap = await getDomainMap();
+  if (!domainMap) {
+    fetchCompanies();
+    return;
+  }
+
+  const company = await lookupCompany(url);
+
+  if (company) {
+    // Set badge
+    chrome.action.setBadgeText({ tabId, text: "RC" });
+    chrome.action.setBadgeBackgroundColor({ tabId, color: "#78c06e" });
+
+    // Inject content script
+    try {
+      await chrome.scripting.executeScript({
+        target: { tabId },
+        files: ["content.js"],
+      });
+    } catch (err) {
+      // Injection can fail on restricted pages — that's fine
+      console.log("RC Partner Extension: could not inject content script:", err.message);
+    }
+
+    // Send company data to content script
+    try {
+      await chrome.tabs.sendMessage(tabId, {
+        type: "RC_PARTNER_COMPANY",
+        company,
+      });
+    } catch {
+      // Content script may not be ready yet — it will query us as fallback
+    }
+  } else {
+    chrome.action.setBadgeText({ tabId, text: "" });
+  }
+}
+
+// Listen for tab navigation completing
+chrome.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+  if (changeInfo.status === "complete" && tab.url) {
+    checkTab(tabId, tab.url);
+  }
+});
+
+// Listen for tab switches
+chrome.tabs.onActivated.addListener(async (activeInfo) => {
+  try {
+    const tab = await chrome.tabs.get(activeInfo.tabId);
+    if (tab.url) {
+      checkTab(activeInfo.tabId, tab.url);
+    }
+  } catch {
+    // Tab may have been closed
+  }
+});
+
+// Handle messages from content script (fallback query)
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.type === "RC_CHECK_PARTNER" && sender.tab) {
+    lookupCompany(sender.tab.url).then((company) => {
+      sendResponse({ type: "RC_PARTNER_COMPANY", company });
+    });
+    return true; // async sendResponse
+  }
+
+  if (message.type === "RC_REFRESH_COMPANIES") {
+    fetchCompanies().then((success) => {
+      sendResponse({ success });
+    });
+    return true;
+  }
+});
