@@ -57,28 +57,98 @@ async function storeError(message, type) {
   console.error("RC Partner Extension:", message);
 }
 
+// Fetch HTML via content script on recurse.com (Safari compatibility)
+// Safari blocks cross-site cookies in background scripts, so we inject
+// a content script into recurse.com where cookies are first-party.
+async function fetchViaContentScript() {
+  try {
+    // Find an existing recurse.com tab, or create one
+    const tabs = await chrome.tabs.query({ url: "https://www.recurse.com/*" });
+    let tabId;
+    let createdTab = false;
+
+    if (tabs.length > 0) {
+      tabId = tabs[0].id;
+    } else {
+      const tab = await chrome.tabs.create({
+        url: "https://www.recurse.com/companies",
+        active: false,
+      });
+      tabId = tab.id;
+      createdTab = true;
+      // Wait for the tab to finish loading
+      await new Promise((resolve) => {
+        const listener = (id, info) => {
+          if (id === tabId && info.status === "complete") {
+            chrome.tabs.onUpdated.removeListener(listener);
+            resolve();
+          }
+        };
+        chrome.tabs.onUpdated.addListener(listener);
+      });
+    }
+
+    // Inject a script that fetches the page and returns the HTML
+    const results = await chrome.scripting.executeScript({
+      target: { tabId },
+      func: async (url) => {
+        try {
+          const res = await fetch(url, { credentials: "include" });
+          if (!res.ok) return { error: `HTTP ${res.status}` };
+          if (res.url && res.url.includes("/login")) return { error: "auth" };
+          return { html: await res.text() };
+        } catch (e) {
+          return { error: e.message };
+        }
+      },
+      args: [COMPANIES_URL],
+    });
+
+    if (createdTab) {
+      chrome.tabs.remove(tabId).catch(() => {});
+    }
+
+    if (results && results[0] && results[0].result) {
+      return results[0].result;
+    }
+    return { error: "No result from content script" };
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
 // Fetch and parse company data from recurse.com/companies
 async function fetchCompanies() {
   try {
-    const response = await fetch(COMPANIES_URL, {
+    // First try direct fetch (works in Chrome)
+    let response = await fetch(COMPANIES_URL, {
       credentials: "include",
       redirect: "follow",
     });
 
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status}`);
+    let html;
+    let isLoginRedirect = response.url && response.url.includes("/login");
+
+    if (isLoginRedirect) {
+      // May be Safari blocking cookies — try via content script
+      const result = await fetchViaContentScript();
+      if (result.error === "auth") {
+        await storeError("Not logged in to recurse.com", "auth");
+        chrome.action.setBadgeText({ text: "!" });
+        chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
+        return false;
+      }
+      if (result.error) {
+        throw new Error(result.error);
+      }
+      html = result.html;
+    } else {
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      html = await response.text();
     }
 
-    // Detect login redirect: fetch follows 302 automatically,
-    // so check if we ended up on a login page
-    if (response.url && response.url.includes("/login")) {
-      await storeError("Not logged in to recurse.com", "auth");
-      chrome.action.setBadgeText({ text: "!" });
-      chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
-      return false;
-    }
-
-    const html = await response.text();
     const match = html.match(/data-react-props="([^"]*)"/);
 
     if (!match) {
