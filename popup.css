@@ -196,32 +196,21 @@ body {
   border-radius: 8px;
   padding: 10px;
   margin-bottom: 6px;
+  cursor: pointer;
 }
 
 .popup__note-text {
   color: #bbb;
   font-size: 12px;
   line-height: 1.5;
-  white-space: pre-wrap;
-  max-height: 80px;
+  white-space: nowrap;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .popup__note-text--expanded {
-  max-height: none;
-}
-
-.popup__note-toggle {
-  background: none;
-  border: none;
-  color: #78c06e;
-  cursor: pointer;
-  font-size: 11px;
-  padding: 4px 0 0;
-}
-
-.popup__note-toggle:hover {
-  text-decoration: underline;
+  white-space: pre-wrap;
+  overflow: visible;
 }
 
 .popup__note-meta {

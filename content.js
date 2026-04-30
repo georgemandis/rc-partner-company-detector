@@ -104,7 +104,7 @@
         border-radius: 12px;
         padding: 16px;
         width: 360px;
-        max-height: 500px;
+        max-height: calc(100vh - 40px);
         overflow-y: auto;
         box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
         color: #e0e0e0;
@@ -218,6 +218,8 @@
 
       .notes {
         margin-bottom: 12px;
+        max-height: 200px;
+        overflow-y: auto;
       }
 
       .note {
@@ -225,33 +227,21 @@
         border-radius: 8px;
         padding: 10px;
         margin-bottom: 6px;
+        cursor: pointer;
       }
 
       .note-text {
         color: #bbb;
         font-size: 12px;
         line-height: 1.5;
-        white-space: pre-wrap;
-        max-height: 80px;
+        white-space: nowrap;
         overflow: hidden;
-        position: relative;
+        text-overflow: ellipsis;
       }
 
       .note-text.note-expanded {
-        max-height: none;
-      }
-
-      .note-toggle {
-        background: none;
-        border: none;
-        color: #78c06e;
-        cursor: pointer;
-        font-size: 11px;
-        padding: 4px 0 0;
-      }
-
-      .note-toggle:hover {
-        text-decoration: underline;
+        white-space: pre-wrap;
+        overflow: visible;
       }
 
       .note-meta {
@@ -421,23 +411,8 @@
         noteText.textContent = note.text;
         noteEl.appendChild(noteText);
 
-        // Show more/less toggle for long notes
-        const toggle = document.createElement("button");
-        toggle.className = "note-toggle";
-        toggle.textContent = "Show more";
-        toggle.style.display = "none";
-        noteEl.appendChild(toggle);
-
-        // Check if note is truncated after render
-        requestAnimationFrame(() => {
-          if (noteText.scrollHeight > noteText.clientHeight) {
-            toggle.style.display = "block";
-          }
-        });
-
-        toggle.addEventListener("click", () => {
-          const isOpen = noteText.classList.toggle("note-expanded");
-          toggle.textContent = isOpen ? "Show less" : "Show more";
+        noteEl.addEventListener("click", () => {
+          noteText.classList.toggle("note-expanded");
         });
 
         const meta = document.createElement("div");

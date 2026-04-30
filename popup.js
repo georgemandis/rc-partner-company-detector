@@ -153,22 +153,8 @@ function buildCompanyDetail(company) {
       noteText.textContent = note.text;
       noteEl.appendChild(noteText);
 
-      const toggle = document.createElement("button");
-      toggle.className = "popup__note-toggle";
-      toggle.textContent = "Show more";
-      toggle.style.display = "none";
-      noteEl.appendChild(toggle);
-
-      // Check overflow after render
-      requestAnimationFrame(() => {
-        if (noteText.scrollHeight > noteText.clientHeight) {
-          toggle.style.display = "block";
-        }
-      });
-
-      toggle.addEventListener("click", () => {
-        const isOpen = noteText.classList.toggle("popup__note-text--expanded");
-        toggle.textContent = isOpen ? "Show less" : "Show more";
+      noteEl.addEventListener("click", () => {
+        noteText.classList.toggle("popup__note-text--expanded");
       });
 
       const meta = document.createElement("div");
