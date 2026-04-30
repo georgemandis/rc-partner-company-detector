@@ -47,3 +47,7 @@ When you're on a site that isn't a recognized partner company, click the extensi
 
 - Google Chrome (or Chromium-based browser), or Safari 16+
 - An active Recurse Center login at recurse.com
+
+---
+
+Made by [George Mandis](https://george.mand.is) (W2'20, S2'26)
