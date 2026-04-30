@@ -1,5 +1,20 @@
 const COMPANIES_URL = "https://www.recurse.com/companies";
 const ALARM_NAME = "refresh-companies";
+
+const ICONS_DOWN = {
+  16: "icons/octo-down-16.png",
+  32: "icons/octo-down-32.png",
+  48: "icons/octo-down-48.png",
+  128: "icons/octo-down-128.png",
+};
+
+const ICONS_UP = {
+  16: "icons/octo-up-16.png",
+  32: "icons/octo-up-32.png",
+  48: "icons/octo-up-48.png",
+  128: "icons/octo-up-128.png",
+};
+
 const STORAGE_KEYS = {
   domainMap: "rc_domain_map",
   companyCount: "rc_company_count",
@@ -58,6 +73,8 @@ async function fetchCompanies() {
     // so check if we ended up on a login page
     if (response.url && response.url.includes("/login")) {
       await storeError("Not logged in to recurse.com", "auth");
+      chrome.action.setBadgeText({ text: "!" });
+      chrome.action.setBadgeBackgroundColor({ color: "#ef4444" });
       return false;
     }
 
@@ -113,6 +130,9 @@ async function fetchCompanies() {
       [STORAGE_KEYS.lastError]: null,
       [STORAGE_KEYS.lastErrorType]: null,
     });
+
+    // Clear any error badge from previous auth failures
+    chrome.action.setBadgeText({ text: "" });
 
     console.log(`RC Partner Extension: cached ${Object.keys(domainMap).length} company domains from ${companies.length} companies`);
     return true;
@@ -195,7 +215,8 @@ async function checkTab(tabId, url) {
   const company = await lookupCompany(url);
 
   if (company) {
-    // Set badge
+    // Swap to arms-up octopus and set RC badge
+    chrome.action.setIcon({ tabId, path: ICONS_UP });
     chrome.action.setBadgeText({ tabId, text: "RC" });
     chrome.action.setBadgeBackgroundColor({ tabId, color: "#78c06e" });
 
@@ -220,6 +241,8 @@ async function checkTab(tabId, url) {
       // Content script may not be ready yet — it will query us as fallback
     }
   } else {
+    // Swap back to arms-down octopus, clear badge
+    chrome.action.setIcon({ tabId, path: ICONS_DOWN });
     chrome.action.setBadgeText({ tabId, text: "" });
   }
 }
