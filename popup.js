@@ -7,6 +7,8 @@ const STORAGE_KEYS = {
 };
 
 const companyDetailEl = document.getElementById("companyDetail");
+const suggestEl = document.getElementById("suggest");
+const suggestLinkEl = document.getElementById("suggestLink");
 const trackingCountEl = document.getElementById("trackingCount");
 const lastRefreshEl = document.getElementById("lastRefresh");
 const errorEl = document.getElementById("error");
@@ -248,13 +250,24 @@ async function init() {
     errorMessageEl.textContent = "Not yet synced \u2014 please log into recurse.com and refresh";
   }
 
-  // Check if current tab is a partner site — show full detail
+  // Check if current tab is a partner site — show full detail or suggest
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   if (tab && tab.url) {
     const domainMap = data[STORAGE_KEYS.domainMap];
     const company = lookupCompany(domainMap, tab.url);
     if (company) {
       buildCompanyDetail(company);
+    } else if (tab.url.startsWith("http")) {
+      // Non-partner site — show suggest section
+      const subject = encodeURIComponent(`Company suggestion: ${tab.title || tab.url}`);
+      const body = encodeURIComponent(
+        `Hi RC team!\n\nI think this company would make a great Recurse Center partner:\n\n` +
+        `URL: ${tab.url}\n` +
+        (tab.title ? `Name: ${tab.title}\n` : "") +
+        `\nThanks!\n\n—\nCourtesy of the RC Partner Company Detector browser extension 🐙🔍🖥️`
+      );
+      suggestLinkEl.href = `mailto:jobs@recurse.com?subject=${subject}&body=${body}`;
+      suggestEl.style.display = "block";
     }
   }
 }
@@ -270,6 +283,7 @@ refreshBtn.addEventListener("click", async () => {
     errorEl.style.display = "none";
     companyDetailEl.style.display = "none";
     companyDetailEl.innerHTML = "";
+    suggestEl.style.display = "none";
     await init();
   });
 });

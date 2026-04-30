@@ -252,3 +252,35 @@ body {
   border-top: 1px solid #2a2a2a;
   margin: 12px 0;
 }
+
+/* Suggest a company */
+.popup__suggest {
+  margin-bottom: 12px;
+  padding: 12px;
+  background: #222;
+  border: 1px solid #2a2a2a;
+  border-radius: 8px;
+  text-align: center;
+}
+
+.popup__suggest-text {
+  color: #aaa;
+  font-size: 12px;
+  margin-bottom: 10px;
+  line-height: 1.5;
+}
+
+.popup__btn--suggest {
+  display: inline-block;
+  width: auto;
+  text-decoration: none;
+  text-align: center;
+  color: #78c06e;
+  border-color: rgba(120, 192, 110, 0.3);
+  background: rgba(120, 192, 110, 0.08);
+}
+
+.popup__btn--suggest:hover {
+  background: rgba(120, 192, 110, 0.15);
+  color: #8fd085;
+}
