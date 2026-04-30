@@ -10,7 +10,7 @@ body {
   line-height: 1.5;
   color: #e0e0e0;
   background: #1a1a1a;
-  min-width: 280px;
+  width: 380px;
 }
 
 .popup {
@@ -32,6 +32,11 @@ body {
   border-radius: 3px;
 }
 
+.popup__rc-logo {
+  width: 16px;
+  height: 16px;
+}
+
 .popup__title {
   font-weight: 600;
   font-size: 14px;
@@ -40,29 +45,6 @@ body {
 
 .popup__section {
   margin-bottom: 10px;
-}
-
-.popup__match {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  background: rgba(120, 192, 110, 0.1);
-  border: 1px solid rgba(120, 192, 110, 0.2);
-  border-radius: 6px;
-}
-
-.popup__match-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #78c06e;
-  flex-shrink: 0;
-}
-
-.popup__match-name {
-  font-weight: 500;
-  color: #78c06e;
 }
 
 .popup__info {
@@ -80,6 +62,7 @@ body {
   background: rgba(239, 68, 68, 0.1);
   border: 1px solid rgba(239, 68, 68, 0.2);
   border-radius: 6px;
+  margin-bottom: 10px;
 }
 
 .popup__error-text {
@@ -108,4 +91,164 @@ body {
 .popup__btn:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* Company detail panel */
+.popup__detail {
+  margin-bottom: 12px;
+}
+
+.popup__detail-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.popup__detail-logo {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  object-fit: contain;
+  background: #2a2a2a;
+  flex-shrink: 0;
+}
+
+.popup__detail-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.popup__detail-pitch {
+  color: #aaa;
+  font-size: 12px;
+  margin-bottom: 10px;
+}
+
+.popup__detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: 10px;
+}
+
+.popup__tag {
+  background: #2a2a2a;
+  color: #aaa;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 11px;
+}
+
+.popup__tag--hiring {
+  background: rgba(120, 192, 110, 0.15);
+  color: #78c06e;
+  font-weight: 500;
+}
+
+.popup__section-label {
+  font-size: 11px;
+  font-weight: 600;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+}
+
+.popup__alumni {
+  margin-bottom: 10px;
+}
+
+.popup__alumni-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.popup__alumni-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #2a2a2a;
+  border-radius: 14px;
+  padding: 3px 10px 3px 3px;
+  font-size: 11px;
+  color: #ccc;
+}
+
+.popup__alumni-avatar {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #333;
+}
+
+.popup__notes {
+  margin-bottom: 10px;
+  max-height: 200px;
+  overflow-y: auto;
+}
+
+.popup__note {
+  background: #222;
+  border-radius: 8px;
+  padding: 10px;
+  margin-bottom: 6px;
+}
+
+.popup__note-text {
+  color: #bbb;
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  max-height: 80px;
+  overflow: hidden;
+}
+
+.popup__note-text--expanded {
+  max-height: none;
+}
+
+.popup__note-toggle {
+  background: none;
+  border: none;
+  color: #78c06e;
+  cursor: pointer;
+  font-size: 11px;
+  padding: 4px 0 0;
+}
+
+.popup__note-toggle:hover {
+  text-decoration: underline;
+}
+
+.popup__note-meta {
+  font-size: 11px;
+  color: #666;
+  margin-top: 6px;
+}
+
+.popup__links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.popup__link {
+  color: #78c06e;
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.popup__link:hover {
+  text-decoration: underline;
+}
+
+.popup__divider {
+  border: none;
+  border-top: 1px solid #2a2a2a;
+  margin: 12px 0;
 }

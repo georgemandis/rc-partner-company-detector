@@ -47,12 +47,19 @@
         box-shadow: 0 4px 16px rgba(120, 192, 110, 0.15);
       }
 
-      .dot {
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background: #78c06e;
+      .pill-icon {
+        width: 20px;
+        height: 20px;
+        border-radius: 4px;
         flex-shrink: 0;
+        object-fit: contain;
+      }
+
+      .pill-rc {
+        width: 14px;
+        height: 14px;
+        flex-shrink: 0;
+        object-fit: contain;
       }
 
       .name {
@@ -268,8 +275,15 @@
     const pill = document.createElement("div");
     pill.className = "pill";
 
-    const dot = document.createElement("span");
-    dot.className = "dot";
+    const octoImg = document.createElement("img");
+    octoImg.className = "pill-icon";
+    octoImg.src = chrome.runtime.getURL("icons/octo-up-32.png");
+    octoImg.alt = "";
+
+    const rcImg = document.createElement("img");
+    rcImg.className = "pill-rc";
+    rcImg.src = chrome.runtime.getURL("icons/recurse.png");
+    rcImg.alt = "RC";
 
     const nameEl = document.createElement("span");
     nameEl.className = "name";
@@ -280,7 +294,8 @@
     closeBtn.textContent = "\u00d7";
     closeBtn.title = "Dismiss";
 
-    pill.appendChild(dot);
+    pill.appendChild(octoImg);
+    pill.appendChild(rcImg);
     pill.appendChild(nameEl);
     pill.appendChild(closeBtn);
 
